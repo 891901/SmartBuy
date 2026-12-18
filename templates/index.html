@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartBuy - Intelligent Multi-Category Price & Market Intelligence Dashboard</title>
+  <meta name="description" content="AI-driven market intelligence, ML fair price estimation, trend forecasting, and Buy/Wait/Avoid decision recommendations for Electronics, Food, and Cosmetics.">
+  
+  <!-- Modern Typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js for Interactive Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Navigation Bar -->
+    <header class="navbar">
+      <a href="#" class="brand-wrapper" onclick="switchTab('dashboard'); return false;">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h1 class="brand-title">SmartBuy</h1>
+            <span class="brand-badge">AI Price Engine</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-links">
+        <button class="nav-tab-btn active" id="tab-btn-dashboard" onclick="switchTab('dashboard')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Dashboard & Search
+        </button>
+        <button class="nav-tab-btn" id="tab-btn-pipeline" onclick="switchTab('pipeline')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+          Architecture Pipeline
+        </button>
+        <button class="nav-tab-btn" id="tab-btn-eda" onclick="switchTab('eda')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+          EDA & Analytics
+        </button>
+      </nav>
+
+      <!-- Nav Actions -->
+      <div class="nav-actions">
+        <button class="compare-badge-btn" id="open-compare-btn" onclick="openCompareModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+          Compare
+          <span class="compare-count" id="compare-counter">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================
+         VIEW 1: DASHBOARD & SEARCH (Main View)
+         ======================================================== -->
+    <main id="view-dashboard" class="tab-content active">
+      
+      <!-- Hero Section -->
+      <section class="hero-section">
+        <span class="hero-subtitle">Next-Gen Decision Intelligence</span>
+        <h2 class="hero-title">Predict Fair Prices.<br>Know Exactly <span>When To Buy</span>.</h2>
+        <p class="hero-desc">
+          Automated multi-category price intelligence platform with machine learning valuation, 
+          historical demand decomposition, and real-time BUY / WAIT / AVOID signals.
+        </p>
+
+        <!-- Search Bar with Keyboard Shortcut -->
+        <div class="search-container">
+          <div class="search-input-wrapper">
+            <span class="search-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </span>
+            <input type="text" id="main-search-input" class="search-input" 
+                   placeholder="Search products across Electronics, Food, or Cosmetics... (e.g., MacBook, Onion, Vitamin C)" 
+                   autocomplete="off" />
+            <span class="search-shortcut">/</span>
+            <button class="search-btn" id="search-trigger-btn" onclick="handleSearch()">Search</button>
+          </div>
+
+          <!-- AI Category Detection Notification Banner -->
+          <div class="category-detection-banner" id="category-detection-banner">
+            <span>Detected Category:</span>
+            <span class="detected-pill" id="detected-cat-pill">
+              <span id="detected-cat-icon">⚡</span>
+              <span id="detected-cat-name">Electronics</span>
+              <span id="detected-cat-confidence" style="opacity: 0.7; font-size: 11px;">(96% confidence)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Quick Filter Category Chips -->
+        <div class="category-chips">
+          <button class="category-chip active" data-cat="all" onclick="filterCategory('all', this)">
+            <span>🌐</span> All Categories
+          </button>
+          <button class="category-chip" data-cat="Electronics" onclick="filterCategory('Electronics', this)">
+            <span>⚡</span> Electronics
+          </button>
+          <button class="category-chip" data-cat="Food" onclick="filterCategory('Food', this)">
+            <span>🥦</span> Food & Agriculture
+          </button>
+          <button class="category-chip" data-cat="Cosmetics" onclick="filterCategory('Cosmetics', this)">
+            <span>💄</span> Cosmetics & Skincare
+          </button>
+        </div>
+
+        <!-- Trending Suggestions -->
+        <div class="trending-pills">
+          <span>Trending Searches:</span>
+          <button class="trending-pill" onclick="quickSearch('Apple MacBook')">Apple MacBook Air</button>
+          <button class="trending-pill" onclick="quickSearch('Fresh Onion')">Fresh Onion (Nashik)</button>
+          <button class="trending-pill" onclick="quickSearch('Vitamin C Serum')">Vitamin C Radiance Serum</button>
+          <button class="trending-pill" onclick="quickSearch('Boytone')">Boytone Speaker System</button>
+          <button class="trending-pill" onclick="quickSearch('Wheat')">Sharbati Wheat</button>
+          <button class="trending-pill" onclick="quickSearch('Sunscreen SPF 50')">Hydra-Boost Sunscreen</button>
+        </div>
+      </section>
+
+      <!-- Category Showcase Cards -->
+      <section class="category-showcase-grid" id="category-showcase-container">
+        <!-- Rendered dynamically -->
+      </section>
+
+      <!-- Products Grid Section -->
+      <section>
+        <div class="products-section-header">
+          <div class="section-title">
+            <span>Market Intelligence Catalog</span>
+            <span class="results-count-badge" id="catalog-count-badge">Loading items...</span>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <select id="sort-selector" class="category-chip" style="background:#0f1628; border-color:var(--border-subtle); outline:none;" onchange="applySorting()">
+              <option value="demand">Sort by: Highest Demand</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="savings">Best Valuation / Savings</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Grid Container -->
+        <div class="products-grid" id="products-grid">
+          <!-- Dynamic product cards -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================================
+         VIEW 2: WORKFLOW ARCHITECTURE PIPELINE (Live Interactive Visualizer)
+         ======================================================== -->
+    <main id="view-pipeline" class="tab-content">
+      <div class="pipeline-diagram-wrapper">
+        <div class="pipeline-diagram-header">
+          <span class="hero-subtitle">System Execution Trace</span>
+          <h2 style="font-family: var(--font-heading); font-size: 30px; margin-top: 8px;">
+            SmartBuy Architecture Flow
+          </h2>
+          <p style="color: var(--text-secondary); font-size: 14px; margin-top: 6px;">
+            Interactive visual execution of the end-to-end multi-category intelligence pipeline.
+            Test any query below to inspect live data transformations across each phase.
+          </p>
+          <div style="margin-top: 18px; display:flex; justify-content:center; gap:10px;">
+            <button class="search-btn" onclick="runPipelineSimulation('Apple MacBook')">Simulate Electronics Flow</button>
+            <button class="search-btn" style="background:linear-gradient(135deg, #10b981, #059669);" onclick="runPipelineSimulation('Fresh Onion')">Simulate Food Flow</button>
+            <button class="search-btn" style="background:linear-gradient(135deg, #ec4899, #db2777);" onclick="runPipelineSimulation('Vitamin C Serum')">Simulate Cosmetics Flow</button>
+          </div>
+        </div>
+
+        <!-- Interactive Flow Tree Visualizer -->
+        <div class="pipeline-flow-tree">
+          
+          <!-- Node 1: USER -->
+          <div class="tree-node active-node" id="node-user">
+            <span class="tree-node-icon">👤</span>
+            <span>USER INPUT / QUERY</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 2: SEARCH -->
+          <div class="tree-node" id="node-search">
+            <span class="tree-node-icon">🔍</span>
+            <span>Search Product (Tokenization & Lexical Parsing)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 3: NAME MATCHING -->
+          <div class="tree-node" id="node-matching">
+            <span class="tree-node-icon">🏷️</span>
+            <span>Product Name Matching (TF-IDF & Fuzzy Similarity)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 4: CATEGORY IDENTIFICATION -->
+          <div class="tree-node" id="node-category-id">
+            <span class="tree-node-icon">🎯</span>
+            <span>Identify Product Category (Multinomial Bayes Classifier)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 5: 3-WAY CATEGORY DATASETS -->
+          <div class="tree-branch-3col">
+            <div class="tree-subnode" id="subnode-electronics">
+              <div class="tree-subnode-title" style="color:#818cf8;">⚡ Electronics</div>
+              <div class="tree-subnode-desc">Datafiniti Pricing Dataset<br>14,592 records · Multi-merchant</div>
+            </div>
+            <div class="tree-subnode" id="subnode-food">
+              <div class="tree-subnode-title" style="color:#34d399;">🥦 Food & Mandi</div>
+              <div class="tree-subnode-desc">Agmarknet APMC Datasets<br>593,539 records · Daily arrivals</div>
+            </div>
+            <div class="tree-subnode" id="subnode-cosmetics">
+              <div class="tree-subnode-title" style="color:#f472b6;">💄 Cosmetics</div>
+              <div class="tree-subnode-desc">Omnichannel Sales Dataset<br>34,950 records · Net Qty & MRP</div>
+            </div>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 6: DATA CLEANING -->
+          <div class="tree-node" id="node-cleaning">
+            <span class="tree-node-icon">🧹</span>
+            <span>DATA CLEANING (IQR Outlier Clipping, Null Imputation, Date Sorting)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 7: FEATURE ENGINEERING -->
+          <div class="tree-node" id="node-features">
+            <span class="tree-node-icon">⚙️</span>
+            <span>FEATURE ENGINEERING (Discount %, Volatility, Momentum, Demand Index)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 8: EDA & VISUALIZATION -->
+          <div class="tree-node" id="node-eda">
+            <span class="tree-node-icon">📈</span>
+            <span>EDA & VISUALIZATION (Price Bands, Interquartile Ranges, Volumes)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 9: DUAL BRANCH ANALYSIS -->
+          <div class="tree-branch-3col" style="grid-template-columns: 1fr 1fr; max-width: 600px;">
+            <div class="tree-subnode" id="subnode-price-analysis">
+              <div class="tree-subnode-title" style="color:var(--accent-cyan);">💰 Price Analysis</div>
+              <div class="tree-subnode-desc">ML Fair Price Regression Model<br>(Gradient Boosting & Random Forest)</div>
+            </div>
+            <div class="tree-subnode" id="subnode-demand-analysis">
+              <div class="tree-subnode-title" style="color:var(--accent-purple);">📊 Demand / Sales</div>
+              <div class="tree-subnode-desc">Time-Series Trend Decomposition<br>(Velocity & Seasonal Momentum)</div>
+            </div>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 10: MARKET ANALYSIS (3 Pillars) -->
+          <div class="tree-node" id="node-market-analysis" style="border-color:var(--accent-cyan);">
+            <div style="text-align:center;">
+              <div style="color:var(--accent-cyan); font-weight:700; margin-bottom:4px;">🌐 MARKET ANALYSIS</div>
+              <div style="display:flex; gap:16px; font-size:12px; color:var(--text-secondary);">
+                <span>⚖️ Fair Price Benchmark</span>
+                <span>📈 Price Trend Direction</span>
+                <span>🔥 Demand Velocity</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 11: PRODUCT COMPARISON -->
+          <div class="tree-node" id="node-comparison">
+            <span class="tree-node-icon">⚖️</span>
+            <span>PRODUCT COMPARISON (Cross-Merchant & Peer Benchmarking)</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 12: DECISION VERDICT -->
+          <div class="tree-node" id="node-decision" style="background:rgba(16, 185, 129, 0.15); border-color:var(--buy-green);">
+            <span style="font-size:18px;">🟢 🟡 🔴</span>
+            <span style="color:#ffffff;">DECISION ENGINE: BUY / WAIT / AVOID</span>
+          </div>
+
+          <div class="tree-arrow">↓</div>
+
+          <!-- Node 13: VISUAL DASHBOARD -->
+          <div class="tree-node active-node" id="node-dashboard-view">
+            <span class="tree-node-icon">📊</span>
+            <span>VISUAL DASHBOARD & REAL-TIME INTERACTION</span>
+          </div>
+
+        </div>
+
+        <!-- Live Pipeline Log Console -->
+        <div class="pipeline-live-log" id="pipeline-live-log">
+          <div class="log-line log-success">✓ System initialized. Ready to execute pipeline for incoming search queries.</div>
+          <div class="log-line">Click any product or simulate above to trace live execution.</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================
+         VIEW 3: EDA & MARKET ANALYTICS
+         ======================================================== -->
+    <main id="view-eda" class="tab-content">
+      <div style="margin-bottom: 24px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-family:var(--font-heading); font-size: 28px;">Exploratory Data Analysis (EDA)</h2>
+          <p style="color:var(--text-secondary); font-size: 14px;">Cross-category statistical distributions, valuation distributions, and volatility rankings.</p>
+        </div>
+        <div>
+          <select id="eda-category-select" class="category-chip" style="background:#0f1628; border-color:var(--border-subtle); outline:none; font-size:14px;" onchange="loadEDAData()">
+            <option value="all">All Categories Combined</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Food">Food & Agriculture</option>
+            <option value="Cosmetics">Cosmetics & Beauty</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- EDA Summary Cards 4-col -->
+      <section class="eda-metrics-grid" id="eda-metrics-grid">
+        <div class="stat-box">
+          <div class="stat-box-label">Catalog Products</div>
+          <div class="stat-box-val" id="eda-total-products">132</div>
+          <div class="stat-box-sub">Active tracked items</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Median Price</div>
+          <div class="stat-box-val" id="eda-median-price">₹15,600</div>
+          <div class="stat-box-sub">50th percentile benchmark</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Interquartile Range (IQR)</div>
+          <div class="stat-box-val" id="eda-iqr-spread">₹34,800</div>
+          <div class="stat-box-sub">Q1 to Q3 price span</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Average Discount Rate</div>
+          <div class="stat-box-val" style="color:var(--buy-green);" id="eda-avg-discount">18.4%</div>
+          <div class="stat-box-sub">Realized off MSRP/Max</div>
+        </div>
+      </section>
+
+      <!-- EDA Charts Row -->
+      <section class="eda-chart-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Recommendation Distribution (BUY vs WAIT vs AVOID)</h3>
+          </div>
+          <div class="chart-canvas-wrapper">
+            <canvas id="eda-decision-chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Price Quartile Boxplot / Spread</h3>
+          </div>
+          <div class="chart-canvas-wrapper">
+            <canvas id="eda-quartiles-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top Bargains & Volatility Table -->
+      <section style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; margin-top:24px;">
+        <div class="chart-card">
+          <h3 class="chart-title" style="margin-bottom:12px; color:var(--buy-green);">🔥 Top 5 Best Value Deals (Undervalued)</h3>
+          <div id="eda-top-buys-list">Loading top deals...</div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title" style="margin-bottom:12px; color:var(--wait-amber);">⚡ Top 5 High Volatility Items</h3>
+          <div id="eda-top-volatile-list">Loading volatility metrics...</div>
+        </div>
+      </section>
+    </main>
+
+  </div><!-- /app-container -->
+
+  <!-- ========================================================
+       PRODUCT DOSSIER MODAL
+       ======================================================== -->
+  <div class="modal-backdrop" id="product-modal">
+    <div class="modal-dialog">
+      <button class="modal-close-btn" onclick="closeProductModal()">✕</button>
+
+      <div class="dossier-header">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+          <div class="dossier-tags">
+            <span class="category-tag" id="modal-category-tag">Electronics</span>
+            <span id="modal-sku-tag" style="font-size:12px; color:var(--text-muted); font-family:monospace;">SKU-123</span>
+            <span id="modal-provenance-badge" class="source-badge live-badge">🟢 Live Market Rate</span>
+          </div>
+          <button id="btn-refresh-live-price" class="btn-refresh-live" onclick="refreshCurrentProductLivePrice()" title="Query live APIs for current market price">
+            <span id="refresh-spin-icon" class="refresh-icon">⚡</span> Refresh Live Price
+          </button>
+        </div>
+        <h2 class="dossier-title" id="modal-product-title">Product Title Goes Here</h2>
+        <div class="dossier-subtitle" id="modal-product-origin">Origin / Brand / Condition</div>
+      </div>
+
+      <div class="dossier-body">
+        
+        <!-- Decision Hero Card -->
+        <div class="decision-hero-card BUY" id="modal-decision-hero">
+          <div class="decision-hero-left">
+            <div class="decision-title-large">
+              <span id="modal-decision-icon">🟢</span>
+              <span id="modal-decision-text">RECOMMENDATION: BUY NOW</span>
+              <span id="modal-decision-confidence" style="font-size:13px; font-weight:600; opacity:0.85;">(88% confidence)</span>
+            </div>
+            <p class="decision-desc-text" id="modal-decision-rationale">
+              Current asking price is 12% below algorithmic fair market value with healthy demand momentum.
+            </p>
+          </div>
+          <div class="decision-hero-right">
+            <div class="target-price-label">Suggested Buy Target</div>
+            <div class="target-price-val" id="modal-target-buy-price">₹13,499</div>
+          </div>
+        </div>
+
+        <!-- 4-Stat Metrics Row -->
+        <div class="dossier-metrics-grid">
+          <div class="stat-box">
+            <div class="stat-box-label">Current Market Price</div>
+            <div class="stat-box-val" id="modal-current-price">₹14,999</div>
+            <div class="stat-box-sub" id="modal-unit-label">per unit</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">ML Fair Market Price</div>
+            <div class="stat-box-val" style="color:var(--accent-cyan);" id="modal-fair-price">₹16,499</div>
+            <div class="stat-box-sub" id="modal-fair-range">Range: ₹15,200 - ₹17,500</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Valuation Delta</div>
+            <div class="stat-box-val" id="modal-valuation-delta">-11.9%</div>
+            <div class="stat-box-sub" id="modal-valuation-status">Undervalued Deal</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Demand Velocity Score</div>
+            <div class="stat-box-val" id="modal-demand-score">78 / 100</div>
+            <div class="stat-box-sub" id="modal-price-trend">Trend: Rising (+4.2%)</div>
+          </div>
+        </div>
+
+        <!-- Charts Grid (2 columns: Price History + Demand Timeline) -->
+        <div class="charts-grid-2col">
+          <div class="chart-card">
+            <div class="chart-header" style="flex-wrap: wrap; gap: 8px;">
+              <div>
+                <h3 class="chart-title">Historical Price Movement & Moving Averages</h3>
+                <span id="chart-timeline-subtext" style="font-size:11.5px; color:var(--text-muted);">Recent APMC / Market Observations</span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button id="btn-timeline-recent" class="category-chip active" style="padding:4px 10px; font-size:11.5px;" onclick="switchTimelineMode('recent')">Recent Observations</button>
+                <button id="btn-timeline-26yr" class="category-chip" style="padding:4px 10px; font-size:11.5px; display:none;" onclick="switchTimelineMode('26yr')">📅 26-Year Trend (2001–2026)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="modal-price-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Demand & Arrival Velocity</h3>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="modal-demand-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ML Model Performance Card -->
+        <div class="ml-details-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:11px; text-transform:uppercase; color:var(--accent-cyan); font-weight:700;">Machine Learning Valuation Model</div>
+              <h4 style="font-size:15px; margin-top:2px;" id="modal-ml-algo-name">Gradient Boosting Regressor</h4>
+            </div>
+            <span class="results-count-badge" style="background:rgba(99, 102, 241, 0.2); color:#c7d2fe;">Production ML</span>
+          </div>
+
+          <div class="ml-details-grid">
+            <div class="ml-metric-item">
+              <div class="ml-metric-title">Model R² Score</div>
+              <div class="ml-metric-score" id="modal-ml-r2">0.884</div>
+            </div>
+            <div class="ml-metric-item">
+              <div class="ml-metric-title">Mean Absolute Error (MAE)</div>
+              <div class="ml-metric-score" id="modal-ml-mae">14.85</div>
+            </div>
+            <div class="ml-metric-item">
+              <div class="ml-metric-title">Key Decision Features</div>
+              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;" id="modal-ml-features">
+                Merchant Spread, Condition, Volume, Seasonality
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Merchants / Mandi Markets Spread -->
+        <div class="merchants-list-card">
+          <h4 style="font-family:var(--font-heading); font-size:15px; margin-bottom:12px;">
+            Top Merchants / Mandi Markets Comparison
+          </h4>
+          <div id="modal-merchants-list">
+            <!-- Merchant items -->
+          </div>
+        </div>
+
+      </div><!-- /dossier-body -->
+    </div><!-- /modal-dialog -->
+  </div><!-- /modal-backdrop -->
+
+  <!-- ========================================================
+       PRODUCT COMPARISON MODAL
+       ======================================================== -->
+  <div class="modal-backdrop" id="compare-modal">
+    <div class="modal-dialog" style="max-width: 1100px;">
+      <button class="modal-close-btn" onclick="closeCompareModal()">✕</button>
+      <div class="compare-modal-content">
+        <h2 style="font-family:var(--font-heading); font-size:24px; margin-bottom:6px;">Side-by-Side Product Comparison</h2>
+        <p style="color:var(--text-secondary); font-size:14px; margin-bottom:20px;">
+          Compare pricing, ML valuation, demand index, and purchase recommendations across selected items.
+        </p>
+
+        <div class="comparison-table-wrapper">
+          <table class="comparison-table" id="comparison-table">
+            <thead>
+              <tr id="compare-header-row">
+                <th style="min-width: 160px;">Attribute</th>
+                <!-- Product columns -->
+              </tr>
+            </thead>
+            <tbody id="compare-body">
+              <!-- Comparison rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:24px; text-align:right;">
+          <button class="category-chip" onclick="clearComparison()">Clear All Compared</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
