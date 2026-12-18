@@ -352,7 +352,11 @@ def fetch_datagov_agmarknet(commodity_name):
     Agmarknet API to fetch real-time daily modal, min, and max prices from Indian APMC Mandis.
     Resource ID: 9ef84268-d588-465a-a308-a864a43d0070 (Agmarknet daily market prices)
     """
-    api_key = DATA_GOV_IN_KEY or "579b464db66ecb3f85d3b8799513b632" # Open/demo OGD token
+    api_key = DATA_GOV_IN_KEY
+    if not api_key:
+        # No OGD API key configured (DATA_GOV_IN_API_KEY); skip live Mandi lookup
+        # and let the caller fall back to the cached offline dataset.
+        return None
     base_endpoint = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
     
     clean_comm = commodity_name.split()[0].capitalize()

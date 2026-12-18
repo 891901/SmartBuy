@@ -181,6 +181,7 @@ SmartBuy/
 ├── README.md                     # This file
 ├── PROJECT_REPORT.md             # Full technical report & viva reference
 ├── .gitignore                    # Git exclusion rules
+├── .env.example                  # Template listing required API-key environment variables
 ├── models/                       # Serialised ML models (joblib)
 │   ├── category_classifier_nb.joblib
 │   ├── tfidf_vectorizer.joblib
@@ -196,11 +197,35 @@ SmartBuy/
 └── smartbuy.db                   # SQLite database (regenerable via pipeline_analysis.py)
 ```
 
-> **Datasets are not committed.** The raw source CSVs (26 years of APMC Mandi data,
-> `DatafinitiElectronicsProductsPricingData.csv`, `Cosmetic_products_sales.csv`) total ~6.8 GB
-> and exceed GitHub limits. They are ignored by `.gitignore` and should be hosted separately
-> (e.g. Kaggle / Google Drive). The pre-built `smartbuy.db` is provided so the app runs without
-> re-running the ETL.
+> **Datasets are not committed.** The raw source CSVs total ~6.8 GB and exceed GitHub limits.
+> See the **Datasets — How to Obtain** section below.
+
+---
+
+## Datasets — How to Obtain
+
+The raw source datasets are **not included in this repository because of their size**. Together
+they total roughly **6.8 GB**, and **21 individual files exceed GitHub's 100 MB hard limit**
+(several yearly Mandi CSVs are 300–550 MB each). They are ignored via `.gitignore` (`*.csv`) and
+must be sourced separately.
+
+To run the full ETL (`pipeline_analysis.py`) from scratch you need the following files placed in
+the **project root**:
+
+| Dataset file(s) | Description | Where to obtain |
+| :--- | :--- | :--- |
+| `2001.csv` … `2026.csv` | 26 years of Indian APMC Mandi daily commodity prices (Agmarknet) | https://agmarknet.gov.in · https://data.gov.in |
+| `DatafinitiElectronicsProductsPricingData.csv` | E-commerce electronics pricing data | https://datafiniti.co (Kaggle mirror available) |
+| `Cosmetic_products_sales.csv` | Cosmetics & skincare sales / pricing data | https://www.kaggle.com |
+
+Once the CSVs are in place, rebuild the database and retrain the models:
+
+```powershell
+python pipeline_analysis.py
+```
+
+> **You do not need the datasets to run the application.** The pre-built `smartbuy.db` shipped in
+> the repo already contains the processed catalogue, so `python app.py` works immediately.
 
 ---
 
@@ -214,7 +239,7 @@ SmartBuy/
 
 ```powershell
 # 1. Clone the repository
-git clone https://github.com/sakethreddy1/SmartBuy.git
+git clone https://github.com/891901/SmartBuy.git
 cd SmartBuy
 
 # 2. (Recommended) create and activate a virtual environment
@@ -228,20 +253,38 @@ pip install -r requirements.txt
 
 ### Optional: Live price APIs (environment variables)
 
-SmartBuy reads its live-API keys from environment variables and degrades gracefully (offline
-fallback) when they are absent. **Never commit real keys.**
+SmartBuy reads **all** live-API keys from environment variables and degrades gracefully (offline
+fallback) when they are absent. **Never commit real keys** — the `.env` file is already excluded
+by `.gitignore`.
 
-| Variable | Purpose |
-| :--- | :--- |
-| `SERPAPI_API_KEY` | SerpApi Google Shopping (India) |
-| `RAINFOREST_API_KEY` | Rainforest API (Amazon.in) |
-| `SCRAPERAPI_KEY` | ScraperAPI fallback |
-| `DATA_GOV_IN_API_KEY` | data.gov.in Agmarknet mandi API |
+| Variable | Purpose | Required? |
+| :--- | :--- | :--- |
+| `SERPAPI_API_KEY` | SerpApi Google Shopping (India) | Optional |
+| `RAINFOREST_API_KEY` | Rainforest API (Amazon.in) | Optional |
+| `SCRAPERAPI_KEY` | ScraperAPI fallback | Optional |
+| `DATA_GOV_IN_API_KEY` | data.gov.in Agmarknet Mandi API | Optional (needed for live Mandi rates) |
+
+**1. Create your local `.env` from the template:**
+
+```powershell
+Copy-Item .env.example .env      # Windows (PowerShell)
+# cp .env.example .env           # macOS / Linux
+```
+
+**2. Fill in your keys.** Open `.env` and replace the placeholder values. Only fill in the keys you
+actually use. To obtain the **data.gov.in** token: register free at https://data.gov.in, open your
+profile → **API key**, and paste it as the value of `DATA_GOV_IN_API_KEY`.
+
+**3. Configure it in your shell** (alternative to the `.env` file):
 
 ```powershell
 $env:SERPAPI_API_KEY="your-key-here"
 $env:DATA_GOV_IN_API_KEY="your-key-here"
 ```
+
+> **Note on the Mandi API:** if `DATA_GOV_IN_API_KEY` is not set, the live `data.gov.in` Agmarknet
+> lookup is skipped and the app automatically falls back to the cached offline Mandi dataset in
+> `smartbuy.db`. Every other feature continues to work normally.
 
 ---
 
